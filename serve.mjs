@@ -1,55 +1,20 @@
-import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { resolve, extname, sep } from "node:path";
-const root = fileURLToPath(new URL("./dist/", import.meta.url));
-const mime = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json",
-  ".svg": "image/svg+xml",
-};
+#!/usr/bin/env node
+// Místní náhled CRM: node serve.mjs → http://127.0.0.1:4860 (jen tento počítač)
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, normalize, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const koren = dirname(fileURLToPath(import.meta.url));
+const TYPY = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const POVOLENE = /^\/(index\.html|app\.js|store\.js|navod\.js|config\.js|styles\.css|data\/firmy\.json)?$/;
+
 createServer(async (req, res) => {
-  if (!["GET", "HEAD"].includes(req.method)) {
-    res.writeHead(405);
-    res.end();
-    return;
-  }
+  const cesta = normalize(new URL(req.url, 'http://x').pathname);
+  if (!POVOLENE.test(cesta)) { res.writeHead(404).end('Nenalezeno'); return; }
   try {
-    const path = decodeURIComponent(
-      new URL(req.url, "http://127.0.0.1").pathname,
-    );
-    const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
-    if (!file.startsWith(resolve(root) + sep)) {
-      res.writeHead(403);
-      res.end();
-      return;
-    }
-    const body = await readFile(file);
-    res.writeHead(200, {
-      "Content-Type": mime[extname(file)] || "application/octet-stream",
-      "Cache-Control": "no-cache",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
-      "X-Frame-Options": "DENY",
-    });
-    res.end(req.method === "HEAD" ? undefined : body);
-  } catch {
-    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Soubor nenalezen. Nejprve spusť pnpm build.");
-  }
-})
-  .on("error", (error) => {
-    console.error(
-      error.code === "EADDRINUSE"
-        ? "CRM již běží nebo je obsazen port 4173. Otevři http://127.0.0.1:4173"
-        : error.message,
-    );
-    process.exitCode = 1;
-  })
-  .listen(4173, "127.0.0.1", () =>
-    console.log(
-      "MojeWebovna CRM: http://127.0.0.1:4173\nServer ukončíš Ctrl+C. Data zůstávají v prohlížeči.",
-    ),
-  );
+    const soubor = join(koren, cesta === '/' ? 'index.html' : cesta);
+    res.writeHead(200, { 'Content-Type': (TYPY[extname(soubor)] || 'text/plain') + '; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(await readFile(soubor));
+  } catch { res.writeHead(404).end('Nenalezeno'); }
+}).listen(4860, '127.0.0.1', () => console.log('CRM běží na http://127.0.0.1:4860'));

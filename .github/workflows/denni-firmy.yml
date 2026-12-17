@@ -1,0 +1,40 @@
+name: Denní nové firmy
+
+# Každý den ráno přidá do data/firmy.json 10 nových firem k obvolání.
+# Běží na GitHubu zdarma, i když je Mac vypnutý. Nikoho nekontaktuje.
+on:
+  schedule:
+    - cron: '17 5 * * 1-5' # pondělí až pátek, 6:17 v zimě / 7:17 v létě (Praha)
+  workflow_dispatch:
+    inputs:
+      pocet:
+        description: Kolik firem přidat
+        default: '10'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: denni-firmy
+  cancel-in-progress: false
+
+jobs:
+  firmy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/lib.test.mjs
+      - run: node scripts/najdi-firmy.mjs --pocet "$POCET"
+        env:
+          POCET: ${{ github.event.inputs.pocet || '10' }}
+      - name: Uložit nové firmy
+        run: |
+          git config user.name "crm-automat"
+          git config user.email "crm-automat@users.noreply.github.com"
+          git add data/firmy.json data/weby-v-poradku.json data/zasoba.json
+          git diff --cached --quiet || git commit -m "data: nové firmy $(TZ=Europe/Prague date +%F)"
+          git push
