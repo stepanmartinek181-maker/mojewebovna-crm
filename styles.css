@@ -109,6 +109,15 @@ section > h1, .radek-nadpis, .volat-hlava { margin-bottom: 16px; }
 .poznamka-spodek .tlumene { margin-right: auto; }
 .tl.text.cervene { color: var(--cervena); }
 
+.corict { border: 1px solid var(--linka); border-radius: var(--r); padding: 4px 16px 14px; }
+.corict summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.corict ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 8px; }
+.cipy.zalomit { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
+.pomocnik-vysledky { display: grid; gap: 10px; }
+.odpoved { background: var(--papir); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 6px; border-left: 5px solid var(--modra); }
+.odpoved h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tlumena); }
+.odpoved-rekni { font-size: 1.08rem; font-weight: 600; line-height: 1.4; }
+
 /* formulář hovoru */
 .hovor { display: grid; gap: 12px; border-top: 1px solid var(--linka); padding-top: 16px; }
 .hovor-otazka { font-weight: 700; font-size: 1.05rem; }

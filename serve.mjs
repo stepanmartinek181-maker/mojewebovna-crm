@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const koren = dirname(fileURLToPath(import.meta.url));
 const TYPY = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const POVOLENE = /^\/(index\.html|app\.js|store\.js|navod\.js|config\.js|styles\.css|data\/firmy\.json)?$/;
+const POVOLENE = /^\/(index\.html|app\.js|store\.js|navod\.js|pomocnik\.js|config\.js|styles\.css|data\/firmy\.json)?$/;
 
 createServer(async (req, res) => {
   const cesta = normalize(new URL(req.url, 'http://x').pathname);

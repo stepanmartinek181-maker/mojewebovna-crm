@@ -1,5 +1,6 @@
 import { uloziste, CLOUD } from './store.js';
 import { VYCHOZI_NAVOD } from './navod.js';
+import { ODPOVEDI, najdiOdpovedi, coRict } from './pomocnik.js';
 
 // ---------- číselníky ----------
 const OBORY = { pekarna: 'Pekárna', cukrarna: 'Cukrárna', kadernictvi: 'Kadeřnictví', barber: 'Barber', kosmetika: 'Kosmetika', kvetinarstvi: 'Květinářství', reznictvi: 'Řeznictví', kavarna: 'Kavárna', jine: 'Jiné' };
@@ -211,6 +212,10 @@ function pohledVolat() {
       z.poznamka ? h('div', { class: 'pokyn seda' }, h('h3', {}, 'Poznámky k firmě'), h('p', {}, z.poznamka)) : null,
       blokWeb(f),
       h('div', { class: 'duvod' }, h('h3', {}, 'Proč voláme'), h('p', {}, f.duvod || 'Bez popisu.'), f.nabidka ? [h('h3', {}, 'Co nabídnout'), h('p', {}, f.nabidka)] : null),
+      h('details', { class: 'corict', open: !z.hovory.length },
+        h('summary', {}, 'Co říct téhle firmě'),
+        h('ol', {}, coRict(f, S.jmeno).map((k) => h('li', {}, k))),
+        h('button', { type: 'button', class: 'tl', onclick: () => pomocnik() }, 'Nevím, co odpovědět')),
       z.stav === 'pozdeji' && z.dalsi ? h('p', { class: 'pripominka' }, `Domluvený hovor: ${cas(z.dalsi)}`) : null,
       udajeFirmy(f),
       z.hovory.length ? h('details', { class: 'predchozi' }, h('summary', {}, `Předchozí hovory (${z.hovory.length})`), historie(z)) : null,
@@ -218,6 +223,7 @@ function pohledVolat() {
       h('div', { class: 'karta-spodek' },
         h('button', { type: 'button', class: 'tl text', onclick: () => { S.preskocene.add(f.id); kresli(); } }, 'Přeskočit na další'),
         h('button', { type: 'button', class: 'tl text', onclick: () => detail(f.id) }, 'Poznámky a údaje'),
+        h('button', { type: 'button', class: 'tl text', onclick: () => pomocnik() }, 'Pomocník'),
         h('button', { type: 'button', class: 'tl text', onclick: () => jdi('navod') }, 'Jak volat')),
     ));
 }
@@ -362,6 +368,22 @@ function pohledNavod(uprava = false) {
   return h('section', { class: 'navod' },
     h('div', { class: 'radek-nadpis' }, h('h1', {}, 'Jak volat'), h('button', { type: 'button', class: 'tl', onclick: () => obsah.replaceChildren(pohledNavod(true)) }, 'Upravit návod')),
     vykresliNavod(S.navod));
+}
+
+// ---------- pomocník ----------
+function pomocnik() {
+  const vysledky = h("div", { class: "pomocnik-vysledky", "aria-live": "polite" });
+  const karta = (o) => h("article", { class: "odpoved" }, h("h3", {}, o.nazev), h("p", { class: "odpoved-rekni" }, o.rekni), h("p", { class: "tlumene" }, o.pak));
+  const ukaz = (seznam, dotaz) => vysledky.replaceChildren(...(seznam.length ? seznam.map(karta)
+    : [h("p", { class: "tlumene" }, dotaz ? "Na tohle hotovou odpověď nemám. Řekni: „To vám přesně řekne Štěpán, zapíšu mu to,“ a napiš to do poznámky k hovoru." : "Napiš, co ti řekli, nebo vyber z tlačítek.")]));
+  const pole = h("input", { type: "search", placeholder: "Třeba: je to drahé, nemám čas, máme Facebook…", "aria-label": "Co ti řekli", autocomplete: "off", oninput: (e) => { const d = e.target.value; ukaz(d.trim().length < 2 ? [] : najdiOdpovedi(d), d.trim().length >= 2); } });
+  ukaz([], false);
+  otevri(
+    h("div", { class: "okno-hlava" }, h("div", {}, h("h2", { id: "okno-nadpis" }, "Pomocník"), h("p", { class: "tlumene" }, "Hotové odpovědi na to, co lidi v telefonu nejčastěji říkají. Není to umělá inteligence.")), h("button", { type: "button", class: "krizek", "aria-label": "Zavřít", onclick: zavri }, "×")),
+    h("label", {}, "Co ti řekli?", pole),
+    vysledky,
+    h("div", { class: "cipy zalomit", role: "group", "aria-label": "Časté situace" }, ODPOVEDI.map((o) => h("button", { type: "button", class: "cip", onclick: () => { pole.value = ""; ukaz([o], true); vysledky.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }, o.nazev))));
+  pole.focus();
 }
 
 // ---------- pohled: Poznámky ----------
