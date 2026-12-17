@@ -97,6 +97,18 @@ section > h1, .radek-nadpis, .volat-hlava { margin-bottom: 16px; }
 .web-adresa { font-weight: 600; color: var(--modra-tmava); }
 .web-tlacitka { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
+.pokyn.seda { background: #eef0f5; color: var(--text); white-space: pre-wrap; }
+.pokyn.seda h3 { color: var(--tlumena); }
+.nova-poznamka { background: var(--bila); border-radius: var(--r); border: 1px solid var(--linka); padding: 16px; margin-bottom: 16px; max-width: 760px; }
+.poznamky-seznam { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 760px; }
+.poznamka { background: var(--bila); border-radius: var(--r); border: 1px solid var(--linka); border-left: 5px solid var(--modra); padding: 12px 16px 6px; }
+.poznamka.hotova { border-left-color: #b9c1d6; opacity: .7; }
+.poznamka.hotova .poznamka-text { text-decoration: line-through; }
+.poznamka-text { white-space: pre-wrap; }
+.poznamka-spodek { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 4px; }
+.poznamka-spodek .tlumene { margin-right: auto; }
+.tl.text.cervene { color: var(--cervena); }
+
 /* formulář hovoru */
 .hovor { display: grid; gap: 12px; border-top: 1px solid var(--linka); padding-top: 16px; }
 .hovor-otazka { font-weight: 700; font-size: 1.05rem; }
@@ -179,7 +191,7 @@ input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; accent-color:
 /* mobil: menu dole u palce */
 @media (max-width: 760px) {
   .menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; background: var(--noc); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; gap: 2px; }
-  .menu-tl { flex: 1; padding: 8px 4px; font-size: .88rem; min-height: 50px; border-radius: 12px; }
+  .menu-tl { flex: 1; padding: 8px 2px; font-size: .8rem; min-height: 52px; border-radius: 12px; white-space: nowrap; }
   .hlava { justify-content: space-between; }
   .znacka small { display: none; }
   .filtry { grid-template-columns: 1fr 1fr; }

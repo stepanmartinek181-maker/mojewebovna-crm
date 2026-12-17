@@ -9,7 +9,7 @@ const NALEZY = { 'bez-webu': 'Web nenalezen', 'jen-socialni-sit': 'Jen sociáln�
 const PRIORITY = { vysoka: 0, stredni: 1, nizka: 2 };
 
 // ---------- stav aplikace ----------
-const S = { firmy: [], zaznamy: new Map(), navod: VYCHOZI_NAVOD, pohled: 'volat', filtr: { text: '', obor: '', stav: '', dnes: false }, oborVolani: '', preskocene: new Set(), jmeno: localStorage.getItem('mw-crm-jmeno') || '' };
+const S = { firmy: [], zaznamy: new Map(), navod: VYCHOZI_NAVOD, poznamky: [], pohled: 'volat', filtr: { text: '', obor: '', stav: '', dnes: false }, oborVolani: '', preskocene: new Set(), jmeno: localStorage.getItem('mw-crm-jmeno') || '' };
 const $ = (s) => document.querySelector(s);
 const obsah = $('#obsah');
 
@@ -48,6 +48,7 @@ function prijmi(radky) {
   for (const r of radky) {
     if (r.id.startsWith('vlastni:')) vlastni.push(r.data);
     else if (r.id === 'nastaveni:navod') S.navod = r.data?.text || VYCHOZI_NAVOD;
+    else if (r.id === 'nastaveni:poznamky') S.poznamky = r.data?.seznam || [];
     else S.zaznamy.set(r.id, r.data);
   }
   const zakladni = S.firmy.filter((f) => !f.vlastni);
@@ -207,6 +208,7 @@ function pohledVolat() {
       h('p', { class: 'karta-misto' }, f.adresa || f.mesto || f.kraj || ''),
       h('a', { class: 'telefon', href: telOdkaz(f.telefon) }, h('span', { class: 'telefon-popis' }, 'Zavolat'), h('span', { class: 'telefon-cislo' }, f.telefon)),
       z.pokyn ? h('div', { class: 'pokyn' }, h('h3', {}, 'Pokyn od šéfa'), h('p', {}, z.pokyn)) : null,
+      z.poznamka ? h('div', { class: 'pokyn seda' }, h('h3', {}, 'Poznámky k firmě'), h('p', {}, z.poznamka)) : null,
       blokWeb(f),
       h('div', { class: 'duvod' }, h('h3', {}, 'Proč voláme'), h('p', {}, f.duvod || 'Bez popisu.'), f.nabidka ? [h('h3', {}, 'Co nabídnout'), h('p', {}, f.nabidka)] : null),
       z.stav === 'pozdeji' && z.dalsi ? h('p', { class: 'pripominka' }, `Domluvený hovor: ${cas(z.dalsi)}`) : null,
@@ -215,7 +217,7 @@ function pohledVolat() {
       formularHovoru(f, kresli),
       h('div', { class: 'karta-spodek' },
         h('button', { type: 'button', class: 'tl text', onclick: () => { S.preskocene.add(f.id); kresli(); } }, 'Přeskočit na další'),
-        h('button', { type: 'button', class: 'tl text', onclick: () => detail(f.id) }, 'Upravit údaje'),
+        h('button', { type: 'button', class: 'tl text', onclick: () => detail(f.id) }, 'Poznámky a údaje'),
         h('button', { type: 'button', class: 'tl text', onclick: () => jdi('navod') }, 'Jak volat')),
     ));
 }
@@ -362,6 +364,40 @@ function pohledNavod(uprava = false) {
     vykresliNavod(S.navod));
 }
 
+// ---------- pohled: Poznámky ----------
+// Společná nástěnka týmu: vzkazy mezi šéfem a volajícím, co se nehodí k jedné firmě.
+async function zmenPoznamky(fn) {
+  const vzdalene = (await uloziste.nacti("nastaveni:poznamky"))?.data?.seznam || [];
+  const seznam = fn(vzdalene);
+  await uloziste.uloz("nastaveni:poznamky", { seznam });
+  S.poznamky = seznam;
+}
+
+function pohledPoznamky() {
+  const form = h("form", { class: "detail-form nova-poznamka", onsubmit: async (e) => {
+    e.preventDefault();
+    const text = new FormData(form).get("text").trim();
+    if (!text) return;
+    const nova = { id: crypto.randomUUID(), text, kdo: S.jmeno, kdy: new Date().toISOString(), hotovo: false };
+    try { await zmenPoznamky((s) => [...s, nova]); hlaska("Poznámka přidána"); kresli(); } catch (err) { chybaUlozeni(err); }
+  } },
+    h("label", {}, "Nová poznámka", h("span", { class: "napoveda" }, "Vidí ji všichni, kdo CRM používají. Třeba: komu dnes nevolat, na co se lidi ptají, co se osvědčilo."), h("textarea", { name: "text", rows: 3, required: true, maxlength: 2000 })),
+    h("div", { class: "okno-tlacitka" }, h("button", { type: "submit", class: "tl hlavni" }, "Přidat poznámku")));
+
+  const serazene = [...S.poznamky].sort((a, b) => Number(a.hotovo) - Number(b.hotovo) || b.kdy.localeCompare(a.kdy));
+  const karta = (p) => h("li", { class: "poznamka" + (p.hotovo ? " hotova" : "") },
+    h("p", { class: "poznamka-text" }, p.text),
+    h("div", { class: "poznamka-spodek" },
+      h("span", { class: "tlumene" }, [p.kdo, cas(p.kdy)].filter(Boolean).join(" · ")),
+      h("button", { type: "button", class: "tl text", onclick: async () => { try { await zmenPoznamky((s) => s.map((x) => (x.id === p.id ? { ...x, hotovo: !x.hotovo } : x))); kresli(); } catch (err) { chybaUlozeni(err); } } }, p.hotovo ? "Vrátit mezi aktuální" : "Vyřízeno"),
+      p.hotovo ? h("button", { type: "button", class: "tl text cervene", onclick: async () => { if (!confirm("Smazat tuhle poznámku? Nejde to vrátit.")) return; try { await zmenPoznamky((s) => s.filter((x) => x.id !== p.id)); kresli(); } catch (err) { chybaUlozeni(err); } } }, "Smazat") : null));
+
+  return h("section", { class: "poznamky" },
+    h("h1", {}, "Poznámky"),
+    form,
+    serazene.length ? h("ul", { class: "poznamky-seznam" }, serazene.map(karta)) : h("div", { class: "prazdno" }, h("h2", {}, "Zatím žádná poznámka"), h("p", {}, "Poznámky k jedné konkrétní firmě piš u ní v seznamu firem. Sem patří vzkazy pro celý tým.")));
+}
+
 // ---------- pohled: Přehled ----------
 function pohledPrehled() {
   const vse = vsechnyFirmy();
@@ -438,7 +474,7 @@ function ukazPrihlaseni() {
 }
 
 // ---------- kreslení a start ----------
-const POHLEDY = { volat: pohledVolat, firmy: pohledFirmy, navod: pohledNavod, prehled: pohledPrehled };
+const POHLEDY = { volat: pohledVolat, firmy: pohledFirmy, poznamky: pohledPoznamky, navod: pohledNavod, prehled: pohledPrehled };
 function kresli() {
   document.querySelectorAll('.menu-tl').forEach((b) => b.setAttribute('aria-current', b.dataset.pohled === S.pohled ? 'page' : 'false'));
   $('#kdo').textContent = S.jmeno ? `Volá: ${S.jmeno}` : 'Kdo volá?';
@@ -452,9 +488,10 @@ async function obnov() {
   if (document.hidden || $('#okno').open || document.activeElement?.closest('form')) return;
   if (obsah.querySelector('.hovor-pole:not([hidden])')) return;
   try {
-    const pred = JSON.stringify([...S.zaznamy]) + S.navod + S.firmy.length;
+    const otisk = () => JSON.stringify([[...S.zaznamy], S.poznamky]) + S.navod + S.firmy.length;
+    const pred = otisk();
     await nacti();
-    if (pred !== JSON.stringify([...S.zaznamy]) + S.navod + S.firmy.length) kresli();
+    if (pred !== otisk()) kresli();
   } catch { /* zkusí se příště */ }
 }
 
@@ -479,6 +516,6 @@ $('#kdo').addEventListener('click', () => zeptejSeNaJmeno());
 $('#okno').addEventListener('click', (e) => { if (e.target === e.currentTarget && S.jmeno) zavri(); });
 $('#okno').addEventListener('cancel', (e) => { if (!S.jmeno) e.preventDefault(); });
 window.addEventListener('hashchange', () => { const p = location.hash.slice(1); if (POHLEDY[p] && p !== S.pohled) { S.pohled = p; kresli(); } });
-setInterval(obnov, 20000);
+setInterval(obnov, 8000);
 document.addEventListener('visibilitychange', obnov);
 start();
