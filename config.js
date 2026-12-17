@@ -4,4 +4,6 @@
 window.CRM_CONFIG = {
   supabaseUrl: '',
   supabaseKey: '',
+  // AI pomocník: zapni (true) až po nasazení funkce „pomocnik“ v Supabase a vložení klíče ke Claude API tam.
+  aiPomocnik: false,
 };

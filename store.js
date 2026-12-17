@@ -5,6 +5,8 @@
 
 const cfg = window.CRM_CONFIG || {};
 export const CLOUD = Boolean(cfg.supabaseUrl && cfg.supabaseKey);
+// AI pomocník jde jen v cloudu: klíč ke Claude API je schovaný ve funkci v Supabase.
+export const AI = CLOUD && cfg.aiPomocnik === true;
 const LS = 'mw-crm-zaznamy-v1';
 const LS_RELACE = 'mw-crm-relace-v1';
 
@@ -77,5 +79,23 @@ const cloud = {
     return v?.[0] || radek;
   },
 };
+
+// Zeptá se AI pomocníka (funkce „pomocnik“ v Supabase). Vrací text odpovědi, při chybě vyhodí českou hlášku.
+export async function zeptejSeAI(telo) {
+  let r;
+  try {
+    r = await fetch(`${cfg.supabaseUrl}/functions/v1/pomocnik`, {
+      method: "POST",
+      headers: { apikey: cfg.supabaseKey, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
+      body: JSON.stringify(telo),
+    });
+  } catch (e) {
+    if (e.message === "NEPRIHLASEN") throw e;
+    throw new Error("AI teď není dostupná. Zkontroluj internet nebo použij hotové odpovědi.");
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.odpoved) throw new Error(j.chyba || "AI teď neodpovídá. Použij hotové odpovědi.");
+  return j.odpoved;
+}
 
 export const uloziste = CLOUD ? cloud : mistni;

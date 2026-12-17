@@ -46,6 +46,17 @@ Oblast je Praha a Středočeský kraj. Jiné kraje: `--kraje CZ-10,CZ-20,CZ-42` 
 
 Repozitář je veřejný, takže `data/firmy.json` uvidí každý, kdo zná adresu. Jsou v něm jen veřejné údaje podniků z mapy. Hovory, poznámky a pokyny jsou v databázi a bez přihlášení se k nim nikdo nedostane.
 
+## AI pomocník (nepovinné)
+
+Tlačítko „Nevím, co odpovědět“ umí hotové odpovědi zdarma. Opravdová AI (Claude) se zapne takhle:
+
+1. V Supabase musí běžet databáze podle `supabase/schema.sql` (je v něm i počítadlo otázek).
+2. Edge Functions → nová funkce `pomocnik` s obsahem `supabase/functions/pomocnik/index.ts`.
+3. Edge Functions → Secrets → `ANTHROPIC_API_KEY`. Klíč patří jen tam, ne do `config.js`.
+4. V `config.js` nastav `aiPomocnik: true`.
+
+Platí se za každou otázku z kreditu Claude API. Výchozí je nejlevnější model `claude-haiku-5-5` a strop 100 otázek denně za celý tým; obojí jde změnit tajnými hodnotami `CRM_AI_MODEL` a `CRM_AI_DENNI_LIMIT`. AI dostane údaje o firmě z karty, návod a otázku. Hotové odpovědi zůstávají pod ní jako záloha.
+
 ## Testy
 
 ```bash

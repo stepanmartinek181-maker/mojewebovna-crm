@@ -1,4 +1,4 @@
-import { uloziste, CLOUD } from './store.js';
+import { uloziste, CLOUD, AI, zeptejSeAI } from './store.js';
 import { VYCHOZI_NAVOD } from './navod.js';
 import { ODPOVEDI, najdiOdpovedi, coRict } from './pomocnik.js';
 
@@ -215,7 +215,7 @@ function pohledVolat() {
       h('details', { class: 'corict', open: !z.hovory.length },
         h('summary', {}, 'Co říct téhle firmě'),
         h('ol', {}, coRict(f, S.jmeno).map((k) => h('li', {}, k))),
-        h('button', { type: 'button', class: 'tl', onclick: () => pomocnik() }, 'Nevím, co odpovědět')),
+        h('button', { type: 'button', class: 'tl', onclick: () => pomocnik(f, z) }, 'Nevím, co odpovědět')),
       z.stav === 'pozdeji' && z.dalsi ? h('p', { class: 'pripominka' }, `Domluvený hovor: ${cas(z.dalsi)}`) : null,
       udajeFirmy(f),
       z.hovory.length ? h('details', { class: 'predchozi' }, h('summary', {}, `Předchozí hovory (${z.hovory.length})`), historie(z)) : null,
@@ -371,16 +371,34 @@ function pohledNavod(uprava = false) {
 }
 
 // ---------- pomocník ----------
-function pomocnik() {
+function pomocnik(f, z) {
   const vysledky = h("div", { class: "pomocnik-vysledky", "aria-live": "polite" });
   const karta = (o) => h("article", { class: "odpoved" }, h("h3", {}, o.nazev), h("p", { class: "odpoved-rekni" }, o.rekni), h("p", { class: "tlumene" }, o.pak));
   const ukaz = (seznam, dotaz) => vysledky.replaceChildren(...(seznam.length ? seznam.map(karta)
     : [h("p", { class: "tlumene" }, dotaz ? "Na tohle hotovou odpověď nemám. Řekni: „To vám přesně řekne Štěpán, zapíšu mu to,“ a napiš to do poznámky k hovoru." : "Napiš, co ti řekli, nebo vyber z tlačítek.")]));
   const pole = h("input", { type: "search", placeholder: "Třeba: je to drahé, nemám čas, máme Facebook…", "aria-label": "Co ti řekli", autocomplete: "off", oninput: (e) => { const d = e.target.value; ukaz(d.trim().length < 2 ? [] : najdiOdpovedi(d), d.trim().length >= 2); } });
+  // Opravdová AI: jen když je zapnutá v config.js. Hotové odpovědi zůstávají jako záloha.
+  const aiVystup = h("div", { class: "pomocnik-vysledky", "aria-live": "polite" });
+  const aiTl = AI ? h("button", { type: "submit", class: "tl hlavni" }, "Zeptat se AI") : null;
+  const zeptej = async (e) => {
+    e.preventDefault();
+    const otazka = pole.value.trim();
+    if (!AI || otazka.length < 2) return;
+    aiTl.disabled = true;
+    aiVystup.replaceChildren(h("p", { class: "tlumene" }, "AI přemýšlí…"));
+    try {
+      const odpoved = await zeptejSeAI({ otazka, navod: S.navod, firma: f ? { nazev: f.nazev, obor: f.obor, mesto: f.mesto, nalez: f.nalez, duvod: f.duvod, web: f.web, poznamka: z?.poznamka } : null });
+      aiVystup.replaceChildren(h("article", { class: "odpoved ai" }, h("h3", {}, "Radí AI"), h("p", { class: "odpoved-rekni" }, odpoved), h("p", { class: "tlumene" }, "AI se může splést. Ceny a sliby ber jen z návodu.")));
+    } catch (err) {
+      aiVystup.replaceChildren(h("p", { class: "chyba", role: "alert" }, err.message === "NEPRIHLASEN" ? "Přihlášení vypršelo. Zavři okno a přihlas se znovu." : err.message));
+    }
+    aiTl.disabled = false;
+  };
   ukaz([], false);
   otevri(
-    h("div", { class: "okno-hlava" }, h("div", {}, h("h2", { id: "okno-nadpis" }, "Pomocník"), h("p", { class: "tlumene" }, "Hotové odpovědi na to, co lidi v telefonu nejčastěji říkají. Není to umělá inteligence.")), h("button", { type: "button", class: "krizek", "aria-label": "Zavřít", onclick: zavri }, "×")),
-    h("label", {}, "Co ti řekli?", pole),
+    h("div", { class: "okno-hlava" }, h("div", {}, h("h2", { id: "okno-nadpis" }, "Pomocník"), h("p", { class: "tlumene" }, AI ? "Napiš, co ti řekli. Poradí AI, hotové odpovědi jsou hned pod ní." : "Hotové odpovědi na to, co lidi v telefonu nejčastěji říkají. Není to umělá inteligence.")), h("button", { type: "button", class: "krizek", "aria-label": "Zavřít", onclick: zavri }, "×")),
+    h("form", { class: "pomocnik-form", onsubmit: zeptej }, h("label", {}, "Co ti řekli?", pole), aiTl),
+    aiVystup,
     vysledky,
     h("div", { class: "cipy zalomit", role: "group", "aria-label": "Časté situace" }, ODPOVEDI.map((o) => h("button", { type: "button", class: "cip", onclick: () => { pole.value = ""; ukaz([o], true); vysledky.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }, o.nazev))));
   pole.focus();

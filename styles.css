@@ -118,6 +118,10 @@ section > h1, .radek-nadpis, .volat-hlava { margin-bottom: 16px; }
 .odpoved h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tlumena); }
 .odpoved-rekni { font-size: 1.08rem; font-weight: 600; line-height: 1.4; }
 
+.pomocnik-form { display: grid; gap: 10px; }
+.pomocnik-vysledky .chyba { color: var(--cervena); font-weight: 600; }
+.odpoved.ai { border-left-color: var(--namorni, #07152D); white-space: pre-line; }
+
 /* formulář hovoru */
 .hovor { display: grid; gap: 12px; border-top: 1px solid var(--linka); padding-top: 16px; }
 .hovor-otazka { font-weight: 700; font-size: 1.05rem; }
