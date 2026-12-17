@@ -31,7 +31,7 @@ alter table public.crm_ai_dotazy enable row level security;
 revoke all on public.crm_ai_dotazy from public, anon, authenticated;
 
 create function public.crm_ai_zapocti(denni_limit integer) returns boolean
-language plpgsql security definer set search_path = '' as $
+language plpgsql security definer set search_path = '' as $fn$
 declare
   pocet integer;
   od timestamptz := date_trunc('day', now() at time zone 'Europe/Prague') at time zone 'Europe/Prague';
@@ -42,7 +42,7 @@ begin
   if pocet >= denni_limit then return false; end if;
   insert into public.crm_ai_dotazy (kdo) values (auth.uid());
   return true;
-end $;
+end $fn$;
 revoke all on function public.crm_ai_zapocti(integer) from public, anon;
 grant execute on function public.crm_ai_zapocti(integer) to authenticated;
 
