@@ -40,11 +40,11 @@ Oblast je Praha a Středočeský kraj. Jiné kraje: `--kraje CZ-10,CZ-20,CZ-42` 
 
 ## Spuštění nonstop v cloudu (dělá se jednou, na Štěpánův pokyn)
 
-1. **Databáze:** v Supabase spustit `supabase/schema.sql` a založit účty podle poznámek na konci souboru.
+1. **Databáze:** v Supabase spustit `supabase/schema.sql`. Přihlašování není: do CRM se chodí tajným odkazem. Nový odkaz vyrobí `node scripts/novy-klic.mjs` (vypíše odkaz a řádek SQL, který se spustí v Supabase). Když někdo z týmu skončí, vyrob nový odkaz a starý přestane platit.
 2. **Nastavení:** do `config.js` doplnit adresu projektu a veřejný klíč. Tajný klíč `service_role` sem nikdy nepatří.
 3. **GitHub:** nahrát složku do repozitáře a zapnout GitHub Pages z větve `main`. Workflow `Denní nové firmy` pak běží sám každý všední den ráno.
 
-Repozitář je veřejný, takže `data/firmy.json` uvidí každý, kdo zná adresu. Jsou v něm jen veřejné údaje podniků z mapy. Hovory, poznámky a pokyny jsou v databázi a bez přihlášení se k nim nikdo nedostane.
+Repozitář je veřejný, takže `data/firmy.json` uvidí každý, kdo zná adresu. Jsou v něm jen veřejné údaje podniků z mapy. Hovory, poznámky a pokyny jsou v databázi a bez tajného odkazu se k nim nikdo nedostane. Kdo odkaz má, vidí a může měnit všechno, proto ho posílej jen lidem, kteří volají.
 
 ## AI pomocník (nepovinné)
 

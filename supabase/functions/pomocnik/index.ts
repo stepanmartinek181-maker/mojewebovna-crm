@@ -48,13 +48,14 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ chyba: 'Jen POST.' }, 405);
 
-  const autorizace = req.headers.get('Authorization') || '';
   const apikey = req.headers.get('apikey') || '';
-  if (!autorizace || !apikey) return json({ chyba: 'Nejsi přihlášený.' }, 401);
+  if (!apikey) return json({ chyba: 'Chybí klíč projektu.' }, 401);
 
   let telo: Record<string, unknown>;
   try { telo = await req.json(); } catch { return json({ chyba: 'Špatný požadavek.' }, 400); }
 
+  const klic = typeof telo.klic === 'string' ? telo.klic : '';
+  if (!klic) return json({ chyba: 'Odkaz už neplatí.' }, 401);
   const otazka = typeof telo.otazka === 'string' ? telo.otazka.trim() : '';
   const navod = typeof telo.navod === 'string' ? telo.navod.trim() : '';
   if (otazka.length < 2) return json({ chyba: 'Napiš, co ti řekli.' }, 400);
@@ -69,20 +70,20 @@ Deno.serve(async (req) => {
     ['Jejich web', text(f.web, 200)], ['Poznámka v CRM', text(f.poznamka, 600)],
   ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
 
-  // Ověří přihlášení a započítá otázku do denního stropu (funkce v databázi, viz schema.sql).
-  // Volá se právy přihlášeného uživatele, takže s neplatným přihlášením skončí chybou.
+  // Ověří klíč z tajného odkazu a započítá otázku do denního stropu (funkce v databázi, viz schema.sql).
+  // S neplatným klíčem databáze skončí chybou a ke Claude API se vůbec nedojde.
   const pocitadlo = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/crm_ai_zapocti`, {
     method: 'POST',
-    headers: { apikey, Authorization: autorizace, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ denni_limit: DENNI_LIMIT }),
+    headers: { apikey, Authorization: `Bearer ${apikey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ klic, denni_limit: DENNI_LIMIT }),
   });
-  if (pocitadlo.status === 401 || pocitadlo.status === 403) return json({ chyba: 'Nejsi přihlášený.' }, 401);
+  if (pocitadlo.status === 401 || pocitadlo.status === 403) return json({ chyba: 'Odkaz už neplatí.' }, 401);
   if (!pocitadlo.ok) return json({ chyba: 'AI pomocník není v databázi nastavený.' }, 500);
   if ((await pocitadlo.json()) !== true) return json({ chyba: 'Dnešní počet otázek na AI je vyčerpaný. Použij hotové odpovědi níž.' }, 429);
 
-  const klic = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!klic) return json({ chyba: 'AI pomocník nemá nastavený klíč.' }, 500);
-  const client = new Anthropic({ apiKey: klic });
+  const klicClaude = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!klicClaude) return json({ chyba: 'AI pomocník nemá nastavený klíč.' }, 500);
+  const client = new Anthropic({ apiKey: klicClaude });
 
   const zprava = [
     firma ? `Údaje o firmě, které volám:\n${firma}` : 'O firmě nemám žádné údaje.',

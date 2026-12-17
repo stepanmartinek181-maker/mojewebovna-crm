@@ -390,7 +390,7 @@ function pomocnik(f, z) {
       const odpoved = await zeptejSeAI({ otazka, navod: S.navod, firma: f ? { nazev: f.nazev, obor: f.obor, mesto: f.mesto, nalez: f.nalez, duvod: f.duvod, web: f.web, poznamka: z?.poznamka } : null });
       aiVystup.replaceChildren(h("article", { class: "odpoved ai" }, h("h3", {}, "Radí AI"), h("p", { class: "odpoved-rekni" }, odpoved), h("p", { class: "tlumene" }, "AI se může splést. Ceny a sliby ber jen z návodu.")));
     } catch (err) {
-      aiVystup.replaceChildren(h("p", { class: "chyba", role: "alert" }, err.message === "NEPRIHLASEN" ? "Přihlášení vypršelo. Zavři okno a přihlas se znovu." : err.message));
+      aiVystup.replaceChildren(h("p", { class: "chyba", role: "alert" }, err.message === "NEPRIHLASEN" ? "Odkaz už neplatí. Řekni si Štěpánovi o nový." : err.message));
     }
     aiTl.disabled = false;
   };
@@ -468,7 +468,7 @@ function pohledPrehled() {
     h('div', { class: 'okno-tlacitka' },
       h('button', { type: 'button', class: 'tl', onclick: () => stahni('crm-zaloha-' + d + '.json', JSON.stringify({ verze: 1, vytvoreno: new Date().toISOString(), firmy: vse }, null, 1), 'application/json') }, 'Stáhnout zálohu (JSON)'),
       h('button', { type: 'button', class: 'tl', onclick: () => stahni('crm-firmy-' + d + '.csv', csv(vse), 'text/csv') }, 'Stáhnout tabulku (CSV)'),
-      CLOUD ? h('button', { type: 'button', class: 'tl text', onclick: () => { uloziste.odhlas(); ukazPrihlaseni(); } }, 'Odhlásit se') : null));
+      CLOUD ? h('button', { type: 'button', class: 'tl text', onclick: () => { uloziste.odhlas(); ukazPrihlaseni(); } }, 'Zapomenout odkaz na tomhle zařízení') : null));
 }
 
 function csv(vse) {
@@ -496,20 +496,18 @@ function zeptejSeNaJmeno(povinne = false) {
 }
 
 function ukazPrihlaseni() {
-  if ($('#okno').open) zavri();
-  const chyba = h('p', { class: 'pozor', hidden: true, role: 'alert' });
-  const form = h('form', { class: 'detail-form prihlaseni', onsubmit: async (e) => {
+  if ($("#okno").open) zavri();
+  const chyba = h("p", { class: "pozor", hidden: true, role: "alert" });
+  const form = h("form", { class: "detail-form prihlaseni", onsubmit: async (e) => {
     e.preventDefault();
-    const d = new FormData(form);
-    const tl = form.querySelector('[type=submit]'); tl.disabled = true;
-    try { await uloziste.prihlas(d.get('email').trim(), d.get('heslo')); await start(); } catch (err) { chyba.textContent = err.message; chyba.hidden = false; tl.disabled = false; }
+    const tl = form.querySelector("[type=submit]"); tl.disabled = true;
+    try { await uloziste.prihlas(new FormData(form).get("odkaz")); await start(); } catch (err) { chyba.textContent = err.message; chyba.hidden = false; tl.disabled = false; }
   } },
-    h('h1', {}, 'Přihlášení'),
-    h('p', { class: 'tlumene' }, 'CRM je jen pro tým MojeWebovny. Přihlašovací údaje ti dá Štěpán.'),
-    h('label', {}, 'E-mail', h('input', { name: 'email', type: 'email', required: true, autocomplete: 'username' })),
-    h('label', {}, 'Heslo', h('input', { name: 'heslo', type: 'password', required: true, autocomplete: 'current-password' })),
-    chyba, h('button', { type: 'submit', class: 'tl hlavni' }, 'Přihlásit se'));
-  document.querySelector('.menu').hidden = true; $('#kdo').hidden = true;
+    h("h1", {}, "Otevři odkaz od Štěpána"),
+    h("p", { class: "tlumene" }, "CRM je jen pro tým MojeWebovny. Dovnitř se chodí odkazem, který ti poslal Štěpán. Stačí ho jednou otevřít na tomhle zařízení, nebo ho vlož sem."),
+    h("label", {}, "Odkaz", h("input", { name: "odkaz", type: "text", required: true, autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "https://…#klic=…" })),
+    chyba, h("button", { type: "submit", class: "tl hlavni" }, "Pokračovat"));
+  document.querySelector(".menu").hidden = true; $("#kdo").hidden = true;
   obsah.replaceChildren(form);
 }
 
